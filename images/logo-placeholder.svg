@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Haven Counselling Centre">
+  <!-- Temporary placeholder. Save the real logo as images/logo.png and the site uses it automatically. -->
+  <circle cx="100" cy="100" r="96" fill="#fdfaf3"/>
+  <circle cx="100" cy="100" r="90" fill="none" stroke="#d9a441" stroke-width="5"/>
+  <circle cx="100" cy="100" r="82" fill="none" stroke="#4f8a3c" stroke-width="3" stroke-dasharray="300 220"/>
+  <path d="M55 110 L100 68 L145 110 V150 H55 Z" fill="#fbe3b0" stroke="#0b3f3a" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="100" cy="102" r="9" fill="#0b3f3a"/>
+  <path d="M82 138 Q100 112 118 138 Q100 132 82 138 Z" fill="#0b3f3a"/>
+  <path d="M138 78 Q160 62 168 74 Q156 92 138 78 Z" fill="#7aa83c"/>
+  <path d="M50 150 Q100 128 150 150" fill="none" stroke="#0f5a52" stroke-width="5" stroke-linecap="round"/>
+</svg>
