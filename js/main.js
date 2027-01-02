@@ -4,11 +4,9 @@
    CONTACT DETAILS — edit ONLY this block. Both language pages use it.
    ===================================================================== */
 const HAVEN_CONTACT = {
-  email: "havencounselling@example.com",   // TODO: real email address
-  phoneDisplay: "+91 XXXXX XXXXX",          // TODO: number as people should read it
-  phoneDial: "+910000000000",               // TODO: same number, digits only with +91
-  whatsapp: "910000000000",                 // TODO: WhatsApp number, digits only with 91, no +
-  instagram: "haven_mental_health"          // Instagram handle without @
+  email: "havenmentalhealth2027@gmail.com",
+  instagram: "haven_mental_health",                 // without @
+  bookingForm: "https://forms.gle/X9Hq9an4twRq2QpeA" // Google Form for registration
 };
 /* ===================================================================== */
 
@@ -18,12 +16,11 @@ const HAVEN_CONTACT = {
   // ---- Fill contact details wherever data-contact is used ----
   const links = {
     email: { href: "mailto:" + HAVEN_CONTACT.email, text: HAVEN_CONTACT.email },
-    phone: { href: "tel:" + HAVEN_CONTACT.phoneDial, text: HAVEN_CONTACT.phoneDisplay },
-    whatsapp: { href: "https://wa.me/" + HAVEN_CONTACT.whatsapp, text: HAVEN_CONTACT.phoneDisplay },
     instagram: {
       href: "https://www.instagram.com/" + HAVEN_CONTACT.instagram + "/",
       text: "@" + HAVEN_CONTACT.instagram
-    }
+    },
+    form: { href: HAVEN_CONTACT.bookingForm, text: HAVEN_CONTACT.bookingForm.replace(/^https?:\/\//, "") }
   };
 
   document.querySelectorAll("[data-contact]").forEach(function (el) {
@@ -54,57 +51,114 @@ const HAVEN_CONTACT = {
     el.textContent = new Date().getFullYear();
   });
 
-  // ---- Enquiry form: builds an email in the visitor's own mail app ----
-  const form = document.getElementById("enquiry-form");
-  if (!form) return;
-  const status = document.getElementById("form-status");
+  // ---- Service details pop-up ----
+  // Each service card keeps its full text inside <details class="more">. With JavaScript on,
+  // "Learn more" (or a click anywhere on the card) opens that text in a pop-up instead of
+  // stretching the card. Without JavaScript, or in very old browsers, the card expands as before.
+  const cards = document.querySelectorAll(".service-card");
+  if (!cards.length || typeof HTMLDialogElement !== "function") return;
 
-  function showStatus(message, kind) {
-    status.textContent = message;
-    status.className = "form-status show " + kind;
-    status.focus();
-  }
+  document.documentElement.classList.add("js");
 
-  function labelFor(field) {
-    const label = form.querySelector('label[for="' + field.id + '"]');
-    if (!label) return field.name;
-    // Use the label text without the hint in brackets
-    const clone = label.cloneNode(true);
-    clone.querySelectorAll(".hint").forEach(function (h) { h.remove(); });
-    return clone.textContent.trim();
-  }
+  const lang = (document.documentElement.lang || "en").slice(0, 2);
+  const text = {
+    en: { close: "Close", book: "Book this service" },
+    ta: { close: "மூடு", book: "இந்தச் சேவைக்கு முன்பதிவு" }
+  }[lang] || { close: "Close", book: "Book this service" };
 
-  form.addEventListener("submit", function (event) {
-    event.preventDefault();
+  // Build the pop-up once
+  const dialog = document.createElement("dialog");
+  dialog.className = "service-dialog";
+  dialog.setAttribute("aria-labelledby", "sd-title");
 
-    if (!form.checkValidity()) {
-      form.reportValidity();
-      return;
-    }
+  const closeX = document.createElement("button");
+  closeX.type = "button";
+  closeX.className = "sd-close";
+  closeX.setAttribute("aria-label", text.close);
+  closeX.textContent = "×";
 
-    const email = form.elements["email"].value.trim();
-    const phone = form.elements["phone"].value.trim();
-    if (!email && !phone) {
-      showStatus(form.dataset.msgNeedContact, "err");
-      form.elements["email"].focus();
-      return;
-    }
+  const scroll = document.createElement("div");
+  scroll.className = "sd-scroll";
+  const img = document.createElement("img");
+  img.className = "sd-img";
+  img.alt = "";
+  const body = document.createElement("div");
+  body.className = "sd-body";
+  scroll.append(img, body);
 
-    const lines = [];
-    ["name", "email", "phone", "service", "language", "time", "message"].forEach(function (name) {
-      const field = form.elements[name];
-      if (field && field.value.trim()) {
-        lines.push(labelFor(field) + ": " + field.value.trim());
-      }
+  const actions = document.createElement("div");
+  actions.className = "sd-actions";
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "btn btn-outline";
+  closeBtn.textContent = text.close;
+  const bookBtn = document.createElement("a");
+  bookBtn.className = "btn btn-primary";
+  bookBtn.href = HAVEN_CONTACT.bookingForm;
+  bookBtn.target = "_blank";
+  bookBtn.rel = "noopener";
+  bookBtn.textContent = text.book;
+  actions.append(closeBtn, bookBtn);
+
+  dialog.append(closeX, scroll, actions);
+  document.body.appendChild(dialog);
+
+  let lastFocus = null;
+
+  function openFor(card, trigger) {
+    const title = card.querySelector("h3");
+    const ticks = card.querySelector(".ticks");
+    const paras = card.querySelectorAll(".more p");
+    const cardImg = card.querySelector("img");
+
+    img.src = cardImg ? cardImg.src : "";
+    img.hidden = !cardImg;
+
+    body.replaceChildren();
+    const h = document.createElement("h3");
+    h.id = "sd-title";
+    h.textContent = title ? title.textContent : "";
+    body.appendChild(h);
+    if (ticks) body.appendChild(ticks.cloneNode(true));
+    paras.forEach(function (p) {
+      const copy = document.createElement("p");
+      copy.textContent = p.textContent;
+      body.appendChild(copy);
     });
 
-    const subject = form.dataset.subject + " - " + form.elements["name"].value.trim();
-    const mailto =
-      "mailto:" + HAVEN_CONTACT.email +
-      "?subject=" + encodeURIComponent(subject) +
-      "&body=" + encodeURIComponent(lines.join("\n"));
+    lastFocus = trigger || document.activeElement;
+    document.body.classList.add("dialog-open");
+    scroll.scrollTop = 0;
+    dialog.showModal();
+    closeX.focus();
+  }
 
-    window.location.href = mailto;
-    showStatus(form.dataset.msgSent, "ok");
+  dialog.addEventListener("close", function () {
+    document.body.classList.remove("dialog-open");
+    if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
+  });
+  closeX.addEventListener("click", function () { dialog.close(); });
+  closeBtn.addEventListener("click", function () { dialog.close(); });
+  // Click on the dark area outside the pop-up closes it
+  dialog.addEventListener("click", function (e) {
+    if (e.target === dialog) dialog.close();
+  });
+
+  cards.forEach(function (card) {
+    const details = card.querySelector(".more");
+    const summary = details && details.querySelector("summary");
+    if (!summary) return;
+    summary.setAttribute("aria-haspopup", "dialog");
+
+    summary.addEventListener("click", function (e) {
+      e.preventDefault();               // don't expand inside the card
+      e.stopPropagation();
+      openFor(card, summary);
+    });
+    // The whole card is clickable too (mouse/touch); keyboard users use "Learn more"
+    card.addEventListener("click", function (e) {
+      if (e.target.closest("a, button, summary")) return;
+      openFor(card, summary);
+    });
   });
 })();
